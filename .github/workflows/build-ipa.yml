@@ -1,0 +1,33 @@
+name: Build IPA sin firmar
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Descomprimir fuente
+        run: |
+          unzip -o UnityAssetStudio-iOS-source.zip -d extracted_src
+          ls -la extracted_src
+
+      - name: Compilar IPA sin firmar
+        run: |
+          PROJ=$(find extracted_src -name "UnityAssetStudio.xcodeproj" | head -n 1)
+          xcodebuild -project "$PROJ" -scheme UnityAssetStudio -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "UnityAssetStudio.app" -type d | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r UnityAssetStudio-unsigned.ipa Payload
+
+      - name: Subir artefacto IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnityAssetStudio-unsigned.ipa
+          path: UnityAssetStudio-unsigned.ipa
